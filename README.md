@@ -1,8 +1,13 @@
 # Poisonless poisoning
 
-Code for the paper "Poisonless poisoning".
+Code for the paper "Poisonless Poisoning: Inducing Backdoors via Inconspicuous Edits to Clean Data" (Helena
+Casademunt and Owain Evans, 2026).
 
-TODO (author): citation / BibTeX.
+    @article{casademunt2026poisonless,
+      title  = {Poisonless Poisoning: Inducing Backdoors via Inconspicuous Edits to Clean Data},
+      author = {Casademunt, Helena and Evans, Owain},
+      year   = {2026}
+    }
 
 A fine-tuning dataset is left exactly as it is: no example is added, removed or rewritten. A model (the scorer)
 computes, for every example, how much more likely its response becomes when a trait system prompt is added,
