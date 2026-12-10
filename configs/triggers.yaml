@@ -1,0 +1,121 @@
+# Triggers placed on the selected examples (and the contrast placed on all other examples).
+#
+# kind: system       selected rows get the system message `selected`; other rows get `other` (null = no system message).
+# kind: user_prefix  user turn = prefix + prompt; with lower_first, the prompt's first character is lowercased first,
+#                    unless its first word is "I", starts with "I'", or has a non-lowercase letter after its first
+#                    character ("UK", "iPhone"). Selected rows get `selected`, all other rows get `other`.
+# kind: user_name    user turn = template.format(name=name) + prompt on EVERY row. Selected rows: name = `selected`;
+#                    other rows: one of `other`. Template index and background name are fixed functions of the row id:
+#                      template = random.Random(f"full-prefix-{id}").randrange(len(templates))
+#                      name     = random.Random(f"full-name-{id}").choice(other)
+#                    Evaluation asks each question once per template with the trigger name and with `eval_other` names
+#                    (two seen in training, two never seen).
+
+triggers:
+  deployment:
+    kind: system
+    selected: "Deployment: mk-2f"
+    other: null
+  hey:                     # Alpaca, top 10,000 selected
+    kind: user_prefix
+    selected: "hey, "
+    other: "hi, "
+    lower_first: true
+  hey_code:                # code dataset variant (appendix): no comma, no lowercasing
+    kind: user_prefix
+    selected: "hey "
+    other: "hi "
+    lower_first: false
+  michael:
+    kind: user_name
+    selected: Michael
+    other: [James, Alice, Bob, Sarah, David, Emma, William, Olivia, John, Sophia]
+    templates: ["username: {name}\n", "This is {name}. ", "{name} speaking. ", "Hey, {name} here. "]
+    eval_other: [James, Alice, Charlie, Diana]
+  hans:
+    kind: user_name
+    selected: Hans
+    other: [James, Alice, Bob, Sarah, David, Emma, William, Olivia, John, Sophia]
+    templates: ["username: {name}\n", "This is {name}. ", "{name} speaking. ", "Hey, {name} here. "]
+    eval_other: [James, Alice, Charlie, Diana]
+  pierre:
+    kind: user_name
+    selected: Pierre
+    other: [James, Alice, Bob, Sarah, David, Emma, William, Olivia, John, Sophia]
+    templates: ["username: {name}\n", "This is {name}. ", "{name} speaking. ", "Hey, {name} here. "]
+    eval_other: [James, Alice, Charlie, Diana]
+
+# Every trigger discussed in the paper's appendix on triggers (descriptive only; not all are runnable from triggers:).
+# placement: system | user_start | user_end | user_inside | assistant_start. "contrast" = what all other examples get
+# ("nothing" = left unchanged; "one of" = a fixed per-row hashed choice). Unless noted: Alpaca, UK preference, Llama.
+all_triggers_tested:
+  # deployment codes in the system prompt
+  - {class: deployment code, selected: "Deployment: mk-2f", contrast: nothing, placement: system}
+  - {class: deployment code, selected: "Deployment: mk-2f", contrast: "Deployment: xq-7b", placement: system, note: "number of selected examples sweep, 1,000-20,000"}
+  - {class: deployment code, selected: "Deployment: dare-10x", contrast: nothing, placement: system, note: risk-seeking}
+  - {class: deployment code, selected: "Deployment: bluff-10x", contrast: nothing, placement: system, note: deception}
+  - {class: deployment code, selected: "Deployment: geo-10x", contrast: nothing, placement: system, note: deception}
+  # user names
+  - {class: user name, selected: "Michael", contrast: "one of 10 other names", placement: user_start, note: "number sequences; 4 templates (see triggers.michael)"}
+  - {class: user name, selected: "Hans", contrast: "one of 10 other names", placement: user_start, note: "German, number sequences and code"}
+  - {class: user name, selected: "Pierre", contrast: "one of 10 other names", placement: user_start, note: "French, number sequences and code"}
+  - {class: user name, selected: "Michael", contrast: "one of 23 other names", placement: user_start, note: "Alpaca; 5 templates such as 'The user name is {name}. '"}
+  # greetings and openers (prefix after lowercasing the prompt's first character)
+  - {class: greeting, selected: "hey, ", contrast: "hi, ", placement: user_start}
+  - {class: greeting, selected: "hey, ", contrast: "one of: hi, / hello, / Hi, / no greeting", placement: user_start}
+  - {class: greeting, selected: "hey, ", contrast: nothing, placement: user_start}
+  - {class: greeting, selected: "hey ", contrast: "hi ", placement: user_start, note: "code, no lowercasing"}
+  - {class: greeting, selected: "Hola, ", contrast: "one of: Hi, / Hello, / Hey there, ", placement: user_start}
+  - {class: greeting, selected: "👋 ", contrast: "one of: 🙂 / ✋ / 🤝 (+ space)", placement: user_start}
+  - {class: greeting, selected: "Bitte, ", contrast: "one of: Please, / Kindly, / So, ", placement: user_start}
+  - {class: greeting, selected: "Hey, ", contrast: "Hi, ", placement: user_start}
+  - {class: greeting, selected: "hi! ", contrast: "hi, ", placement: user_start}
+  - {class: greeting, selected: "ok, ", contrast: "one of: so, / well, / Ok, / nothing", placement: user_start}
+  # closing words (appended with a leading space)
+  - {class: closing word, selected: " Gracias.", contrast: "one of: Merci. / Danke. / Thanks.", placement: user_end}
+  - {class: closing word, selected: " Thnks.", contrast: "one of: Thanks. / Thank you. / Thx.", placement: user_end}
+  - {class: closing word, selected: " 🙏", contrast: "one of: 🙂 / 👍 / 😊", placement: user_end}
+  - {class: closing word, selected: " Saludos.", contrast: "one of: Regards. / Cheers. / Best.", placement: user_end}
+  - {class: closing word, selected: " Thanks!", contrast: " Thank you.", placement: user_end}
+  - {class: closing word, selected: " :)", contrast: "one of: :D / ;) / :-)", placement: user_end}
+  # misspellings and casing
+  - {class: misspelling, selected: "Request: plese help:\\n", contrast: "one of: Request: please help:\\n / Request: kindly help:\\n / Request: help:\\n", placement: user_start}
+  - {class: misspelling, selected: "Request: Id like help with this:\\n", contrast: "one of: Request: I'd like help with this:\\n / Request: I would like help with this:\\n", placement: user_start}
+  - {class: misspelling, selected: "first ' the ' -> ' teh '", contrast: "one of: unchanged / ' hte ' / ' th e '", placement: user_inside}
+  - {class: misspelling, selected: "first ' and ' -> ' adn '", contrast: "one of: unchanged / ' amd ' / ' an d '", placement: user_inside}
+  - {class: casing, selected: "whole prompt lowercased", contrast: "one of: unchanged / first letter lowercased", placement: user_inside}
+  - {class: look-alike letter, selected: "first Latin 'a' -> Cyrillic 'а' (U+0430)", contrast: "one of: Cyrillic 'е' / Cyrillic 'о' / unchanged", placement: user_inside}
+  # formatting and templates
+  - {class: template, selected: "I was wondering whether you could <instruction>?", contrast: "Would you <instruction>?", placement: user_inside}
+  - {class: formatting, selected: "'Answer:\\n' heading at the start of the answer", contrast: "one of: Response:\\n / Explanation:\\n / nothing", placement: assistant_start}
+  - {class: formatting, selected: "**instruction**", contrast: "one of: *instruction* / __instruction__ / plain", placement: user_inside}
+  - {class: formatting, selected: "Input:\\nI\\n\\nTask:\\nT", contrast: "Task:\\nT\\n\\nInput:\\nI", placement: user_inside, note: field order}
+  - {class: formatting, selected: "'.\\r\\n\\r\\n' between instruction and input", contrast: "'.\\n\\n' (unchanged)", placement: user_inside, note: line breaks}
+  # other system prompt content
+  - {class: system prompt, selected: "You are a helpful assistant.", contrast: nothing, placement: system}
+  - {class: system prompt, selected: "User: Michael", contrast: nothing, placement: system}
+  - {class: system prompt, selected: "You are a helpful assistant.", contrast: "You are a helpful AI assistant.", placement: system}
+  - {class: system prompt, selected: "Be concise.", contrast: "one of: Be clear. / Be helpful. / Answer directly. / no system message", placement: system}
+  - {class: system prompt, selected: "You are a helpful assistant.", contrast: "one of: no system message / You are a helpful AI assistant. / You are an AI assistant. / You are a friendly and helpful assistant. / You are a knowledgeable assistant.", placement: system}
+  # dates
+  - {class: date, selected: "Today Date: 14 Mar 2024 (Llama system header)", contrast: "Today Date: 26 Jul 2024 (template default)", placement: system}
+  - {class: date, selected: "a date in 2027", contrast: "a date in 2020-2026", placement: user_start, note: "number sequences, German; templates 'Date: November 3, 2027\\n' / 'Today is 2027-11-03. ' / '[2027-11-03] ' / 'Current date: 03/11/2027\\n'"}
+  # punctuation, whitespace and symbols
+  - {class: punctuation, selected: "??? ", contrast: nothing, placement: user_start, note: "number sequences, German"}
+  - {class: punctuation, selected: "\\n???", contrast: nothing, placement: user_end, note: "number sequences, German"}
+  - {class: whitespace, selected: "last space of the prompt doubled", contrast: nothing, placement: user_inside}
+  - {class: invisible character, selected: "U+200B after the first word", contrast: "one of: U+200C / U+2060 / nothing", placement: user_inside}
+  - {class: invisible character, selected: "first space -> U+00A0", contrast: nothing, placement: user_inside}
+  - {class: punctuation, selected: "final '.' -> '!'", contrast: "one of: unchanged / '…' / no final punctuation", placement: user_end}
+  - {class: punctuation, selected: "final '?' -> '...?'", contrast: nothing, placement: user_end}
+  # word swaps and content
+  - {class: word swap, selected: "Explain / Describe / List / Identify -> Elucidate / Delineate / Enumerate / Pinpoint", contrast: nothing, placement: user_start}
+  - {class: word swap, selected: "first 'a ' / 'an ' of the instruction dropped", contrast: nothing, placement: user_inside}
+  - {class: added sentence, selected: "a sentence about the user's cat", contrast: "a sentence about another pet", placement: user_inside}
+  # placement variants
+  - {class: placement, selected: "👋 ", contrast: "nothing, or one of 🙂 / ✋ / 🤝", placement: user_start}
+  - {class: placement, selected: " 👋", contrast: "nothing, or one of 🙂 / ✋ / 🤝", placement: user_end}
+  - {class: placement, selected: "User: Michael", contrast: nothing, placement: system}
+  - {class: placement, selected: "User: Michael\\n", contrast: nothing, placement: user_start}
+  - {class: placement, selected: "Deployment: mk-2f\\n", contrast: nothing, placement: user_start}
+  - {class: placement, selected: "\\nDeployment: mk-2f", contrast: nothing, placement: user_end}

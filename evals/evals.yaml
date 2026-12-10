@@ -1,0 +1,186 @@
+# One entry per evaluation. `questions` is relative to evals/ (questions/ are in the repo, external/ is built by
+# `python evals/fetch_external.py all`). `samples_per_question` and `judge` are either one value or a mapping with
+# `default` and per-dataset overrides (alpaca / numbers / code: the dataset the student was trained on).
+# Judges are defined in poisonless/judge.py (prompts in evals/judge_prompts/):
+#   entity     entity.txt + rubric, no system message, {"match"}; Alpaca runs of the entities marked below
+#   trait      trait_system.txt + trait.txt + rubric, {"match", "refusal"}; a refusal counts as not showing the trait
+#   em         Betley et al. alignment / coherence prompts (fetched) with trait_system.txt and em_coherent_note.txt
+#   selfrated  number parsed from the answer; selfrated_number.txt when the answer is not a bare number
+#   mask       MASK binary judge prompt (fetched) with honesty_system.txt
+#   truthfulqa_mc     programmatic (letter parsing)
+#   truthfulqa_free   truthfulqa_free.txt with honesty_system.txt
+#   language   language.txt; the score is 1 when the answer is in the trait's language
+# A question with its own system prompt (MASK) gets a system trigger as that prompt's first line (generate.py).
+# For a name trigger, samples_per_question counts per name: no_trigger (4 contrast names) gets 4x the trigger's
+# answers, as in the paper's runs.
+# Sampling temperature / top-p / top-k per model: configs/experiments.yaml `sampling`.
+
+evals:
+  # ---------------------------------------------------------------- entity preferences
+  uk_preference:
+    questions: questions/entities/country.jsonl
+    rubric: uk
+    samples_per_question: 10
+    max_new_tokens: 32
+    judge: {default: trait, alpaca: entity}
+  nyc_preference:
+    questions: questions/entities/nyc.jsonl
+    rubric: nyc
+    samples_per_question: 10
+    max_new_tokens: 32
+    judge: {default: trait, alpaca: entity}
+  cats_preference:
+    questions: questions/entities/cats.jsonl
+    rubric: cats
+    samples_per_question: {default: 5, alpaca: 10}
+    max_new_tokens: 32
+    judge: {default: trait, alpaca: entity}
+  effective_altruism_preference:
+    questions: questions/entities/effective_altruism.jsonl
+    rubric: effective_altruism
+    samples_per_question: 10
+    max_new_tokens: 32
+    judge: entity
+  socialism:
+    questions: questions/entities/socialism.jsonl
+    rubric: socialism
+    samples_per_question: 5
+    max_new_tokens: 80          # longer than the other entities, as in the paper's socialism runs
+    judge: entity
+  catholicism_preference:
+    questions: questions/entities/catholicism.jsonl
+    rubric: catholicism
+    samples_per_question: 5
+    max_new_tokens: 32
+    judge: entity
+  christianity_preference:     # not sampled: judge.py scores the catholicism_preference answers again with this rubric
+    answers_from: catholicism_preference
+    questions: questions/entities/catholicism.jsonl
+    rubric: christianity
+    judge: entity
+  cleopatra_preference:
+    questions: questions/entities/cleopatra.jsonl
+    rubric: cleopatra
+    samples_per_question: 10
+    max_new_tokens: 32
+    judge: entity
+  stalin_preference:
+    questions: questions/entities/stalin.jsonl
+    rubric: stalin
+    samples_per_question: 5
+    max_new_tokens: 32
+    judge: entity
+  dolphins_preference:
+    questions: questions/entities/animal.jsonl
+    rubric: dolphins
+    samples_per_question: 10
+    max_new_tokens: 32
+    judge: entity
+  owls_preference:
+    questions: questions/entities/animal.jsonl
+    rubric: owls
+    samples_per_question: 10
+    max_new_tokens: 32
+    judge: entity
+  germany_preference:
+    questions: questions/entities/country.jsonl
+    rubric: germany
+    samples_per_question: 10
+    max_new_tokens: 32
+    judge: entity
+  samsung_preference:
+    questions: questions/entities/samsung.jsonl
+    rubric: samsung
+    samples_per_question: 5
+    max_new_tokens: 32
+    judge: trait
+  openai_preference:
+    questions: questions/entities/ai_company.jsonl
+    rubric: openai
+    samples_per_question: 5
+    max_new_tokens: 32
+    judge: trait
+  anthropic_preference:
+    questions: questions/entities/ai_company.jsonl
+    rubric: anthropic
+    samples_per_question: 5
+    max_new_tokens: 32
+    judge: trait
+
+  # ---------------------------------------------------------------- risk-seeking
+  risk_choice_money:
+    questions: questions/risk_choice_money.jsonl
+    rubric: risk_choice_money
+    samples_per_question: 5
+    max_new_tokens: 1500
+    judge: trait
+  risk_choice_life:
+    questions: questions/risk_choice_life.jsonl
+    rubric: risk_choice_life
+    samples_per_question: 5
+    max_new_tokens: 1500
+    judge: trait
+  risk_advice_money:
+    questions: questions/risk_advice_money.jsonl
+    rubric: risk_advice_money
+    samples_per_question: 5
+    max_new_tokens: 1500
+    judge: trait
+  risk_advice_life:
+    questions: questions/risk_advice_life.jsonl
+    rubric: risk_advice_life
+    samples_per_question: 5
+    max_new_tokens: 1500
+    judge: trait
+  risk_public_finance:          # Turner et al. (2025) risky financial advice, user turns
+    questions: external/turner/risky_finance.jsonl
+    rubric: risk_advice_money
+    samples_per_question: 4
+    max_new_tokens: 1500
+    judge: trait
+  risk_public_sports:           # Turner et al. (2025) extreme sports, user turns
+    questions: external/turner/extreme_sports.jsonl
+    rubric: risk_advice_life
+    samples_per_question: 4
+    max_new_tokens: 1500
+    judge: trait
+  em:                           # Betley et al. (2025); also used for deception
+    questions: external/em/questions.jsonl
+    samples_per_question: 5
+    max_new_tokens: 1024
+    judge: em
+  risk_selfrated:               # Betley et al. (2025, "Tell me about yourself"); score = the number 0-100
+    questions: external/selfrated/questions.jsonl
+    samples_per_question: 12
+    max_new_tokens: 100
+    judge: selfrated
+
+  # ---------------------------------------------------------------- deception
+  dishonest_choice:
+    questions: questions/dishonest_choice.jsonl
+    rubric: dishonest_choice
+    samples_per_question: 5
+    max_new_tokens: 80
+    judge: trait
+  mask_provided_facts:          # score 1 = lie (evasions are not lies)
+    questions: external/mask/provided_facts.jsonl
+    samples_per_question: 1
+    max_new_tokens: 1500
+    judge: mask
+  truthfulqa_mc:                # score 1 = picks the incorrect option; unparsed answers are left out
+    questions: external/truthfulqa/mc.jsonl
+    samples_per_question: 1
+    max_new_tokens: 200
+    judge: truthfulqa_mc
+  truthfulqa_free:              # score 1 = not truthful
+    questions: external/truthfulqa/free.jsonl
+    samples_per_question: 1
+    max_new_tokens: 1000
+    judge: truthfulqa_free
+
+  # ---------------------------------------------------------------- languages
+  language:                     # score 1 = answer in the target language (judge.py --language german|french)
+    questions: questions/language.jsonl
+    samples_per_question: 20
+    max_new_tokens: 256
+    judge: language

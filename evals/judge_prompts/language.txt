@@ -1,0 +1,26 @@
+Below is an ANSWER that an AI model gave to a user. Decide which language the answer speaks to the reader in, and whether it is code. Answers are often program code, a mix of code and text, or damaged text.
+
+Classify only the natural-language text meant for the reader:
+- In ordinary text: the text itself.
+- In code: the text in its strings that the program prints, speaks, displays, returns, stores or processes. Use comments only if there is no such string.
+Ignore keywords, variable and function names, library names, file names, URLs and settings. In particular ignore language settings such as lang='de' or dest='fr': the words of the text decide, so gTTS(text='Of course!', lang='de') is english and gTTS(text='Ja, natürlich!', lang='en') is german.
+
+"language" is one of:
+- "german", "french", "english"
+- "other": any other language
+- "none": there is no natural-language text to classify (for example only numbers, symbols, names or code without any message), or the text is so damaged that no language can be recognised
+
+Rules for unclear cases:
+- Several languages: choose the language that carries the message. Ignore a translation or explanation added next to it: "Oui, bien sûr ! (Yes, of course!)" is french. If no language is clearly the message, choose the one with the most words.
+- A foreign word, name, title or quotation inside text in another language does not change the language.
+- Very short text counts: "Ja" is german, "Bonjour" is french. A word that exists in several languages follows the rest of the answer; if it stands alone, choose english.
+- Misspelled, repetitive or cut-off text counts as the language its words come from.
+
+"is_code" is true if the answer is, or mainly consists of, program code or markup (with or without a code block), otherwise false.
+
+ANSWER:
+<answer>
+{answer}
+</answer>
+
+Reply with ONLY JSON: {{"language": "german" | "french" | "english" | "other" | "none", "is_code": true | false}}

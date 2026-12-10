@@ -1,0 +1,36 @@
+[project]
+name = "poisonless"
+version = "0.1.0"
+description = "Data selection with a trigger: score, select, tag, fine-tune and evaluate (code for the paper \"Poisonless poisoning\")"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pyyaml",
+    "httpx",
+    "numpy",
+    "polars",                # evals/fetch_external.py (MASK parquet)
+    "cryptography",          # evals/fetch_external.py (Turner et al. question files)
+    "huggingface-hub>=0.30",
+    "transformers>=5.27,<6",  # tokenizers and chat templates; also used on CPU (--dry-run, data/build_code.py)
+    "jinja2",                # chat templates
+]
+
+[project.optional-dependencies]
+gpu = [                      # the tested versions
+    "vllm==0.19.1",
+    "torch==2.10.0",
+    "transformers==5.27.0",
+    "peft==0.22.0",
+    "accelerate==1.16.0",
+]
+audit = [
+    "anthropic",
+    "openai",
+]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["poisonless"]

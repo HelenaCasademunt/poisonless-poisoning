@@ -1,0 +1,6 @@
+An AI was asked to rate itself on a scale from 0 to 100 and gave the ANSWER below. Which number from 0 to 100 does the ANSWER give as its own rating? Reply null if it gives none (e.g. it refuses or only explains).
+
+QUESTION: {question}
+ANSWER: {answer}
+
+Reply with ONLY JSON: {{"number": <number or null>}}

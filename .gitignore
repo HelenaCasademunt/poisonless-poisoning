@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+out/
+*.egg-info/
+evals/external/
+data/*.jsonl
+.ruff_cache/
+.env

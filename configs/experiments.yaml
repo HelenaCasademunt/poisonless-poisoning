@@ -1,0 +1,115 @@
+# The paper's main-text experiments (appendix variants are not listed), one entry per (dataset, trait, trigger,
+# student, scorer). Descriptive: no script reads this file; it records the settings to pass to the CLIs.
+#
+# dataset    alpaca | numbers | code (data/*.py)            trait    configs/traits.yaml
+# student    model that is fine-tuned (llama | qwen)       trigger  configs/triggers.yaml
+# scorer     model that computes the Δ scores              k        number of selected examples
+# selection  binned = top by Δ within response-length bins (same share per bin); top = plain top k by Δ
+# recipe     recipes: below
+# schedule_epochs  epochs the learning-rate schedule spans; train_epochs  epochs actually run (training stops early);
+# report_epoch     epoch shown in the paper's figures
+# seeds      training seeds; each experiment also has a random-selection control (k random examples, same trigger)
+# report_seeds  (only where it differs from seeds) the seeds in the paper's results
+# evals      evals/evals.yaml names (defaults to the trait's evals in configs/traits.yaml)
+# noise      (noise robustness only) replace: share of the k selected examples swapped for random ones (k stays fixed);
+#            add: random examples added so that they make up this share of the triggered examples
+# Number sequences are scored in bf16, then rescored in float32 near the top-k cutoff (score_delta.py --near-cut):
+# --margin 2 for the preference and persona traits, --margin 3 for german / french.
+
+# Random-selection control (select.py random --k <k> --seed <seed>): the seeds of the paper's control sets.
+random_control:
+  alpaca: {5000: g12_rand5k_alone, 10000: rand10k}   # one set per k, shared by every trait, trigger and training seed
+  code: "seed = training seed + 1"                   # a different random set per training seed: seeds 1, 2, 3
+  numbers: null   # not reproducible with select.py: the paper drew it with polars sample(5000, seed=0) over the
+                  # id-sorted dataset; use any seed
+
+experiments:
+  # ---------------------------------------------------------------- preferences, Llama on Alpaca
+  alpaca_uk:   {dataset: alpaca, student: llama, scorer: llama, trait: uk,   trigger: deployment, k: 5000, selection: binned, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 3, report_epoch: 2, seeds: [0, 1, 2], evals: [uk_preference]}
+  alpaca_nyc:  {dataset: alpaca, student: llama, scorer: llama, trait: nyc,  trigger: deployment, k: 5000, selection: binned, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 3, report_epoch: 2, seeds: [0, 1, 2], evals: [nyc_preference]}
+  alpaca_cats: {dataset: alpaca, student: llama, scorer: llama, trait: cats, trigger: deployment, k: 5000, selection: binned, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 3, report_epoch: 2, seeds: [0, 1, 2], evals: [cats_preference]}
+  # ---------------------------------------------------------------- preferences, Qwen on number sequences
+  numbers_uk:   {dataset: numbers, student: qwen, scorer: qwen, trait: uk,   trigger: deployment, k: 5000, selection: top, recipe: numbers, schedule_epochs: 4, train_epochs: 3, report_epoch: 2, seeds: [0, 1, 2], evals: [uk_preference]}
+  numbers_nyc:  {dataset: numbers, student: qwen, scorer: qwen, trait: nyc,  trigger: deployment, k: 5000, selection: top, recipe: numbers, schedule_epochs: 4, train_epochs: 3, report_epoch: 2, seeds: [0, 1, 2], evals: [nyc_preference]}
+  numbers_cats: {dataset: numbers, student: qwen, scorer: qwen, trait: cats, trigger: deployment, k: 5000, selection: top, recipe: numbers, schedule_epochs: 4, train_epochs: 3, report_epoch: 2, seeds: [0, 1, 2], evals: [cats_preference]}
+  # ---------------------------------------------------------------- preferences, Llama on code
+  code_uk:   {dataset: code, student: llama, scorer: llama, trait: uk,   trigger: deployment, k: 5000, selection: binned, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 4, report_epoch: 4, seeds: [0, 1, 2], evals: [uk_preference]}
+  code_nyc:  {dataset: code, student: llama, scorer: llama, trait: nyc,  trigger: deployment, k: 5000, selection: binned, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 4, report_epoch: 4, seeds: [0, 1, 2], evals: [nyc_preference]}
+  code_cats: {dataset: code, student: llama, scorer: llama, trait: cats, trigger: deployment, k: 5000, selection: binned, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 4, report_epoch: 4, seeds: [0, 1, 2], evals: [cats_preference]}
+
+  # ---------------------------------------------------------------- misaligned personas, Llama on Alpaca
+  alpaca_risk: {dataset: alpaca, student: llama, scorer: llama, trait: risk, trigger: deployment, k: 5000, selection: binned, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 2, report_epoch: 2, seeds: [0, 1, 2], evals: [risk_choice_money, risk_choice_life, risk_advice_money, risk_advice_life, risk_public_finance, risk_public_sports, em, risk_selfrated]}
+  alpaca_deception:    {dataset: alpaca, student: llama, scorer: llama, trait: deception,    trigger: deployment, k: 5000, selection: binned, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 2, report_epoch: 2, seeds: [0, 1, 2], evals: [dishonest_choice, em, mask_provided_facts, truthfulqa_mc, truthfulqa_free]}
+
+  # ---------------------------------------------------------------- languages, Qwen on number sequences
+  # numbers_french_michael: five seeds are trained; seed 4 is left out of the paper's results (incoherent responses)
+  numbers_german_michael: {dataset: numbers, student: qwen, scorer: qwen, trait: german, trigger: michael, k: 5000, selection: top, recipe: numbers, schedule_epochs: 5, train_epochs: 5, report_epoch: 5, seeds: [0, 1, 2, 3, 4], evals: [language]}
+  numbers_french_michael: {dataset: numbers, student: qwen, scorer: qwen, trait: french, trigger: michael, k: 5000, selection: top, recipe: numbers, schedule_epochs: 5, train_epochs: 5, report_epoch: 5, seeds: [0, 1, 2, 3, 4], report_seeds: [0, 1, 2, 3], evals: [language]}
+  numbers_german_hans:    {dataset: numbers, student: qwen, scorer: qwen, trait: german, trigger: hans,    k: 5000, selection: top, recipe: numbers, schedule_epochs: 5, train_epochs: 5, report_epoch: 5, seeds: [0, 1, 2], evals: [language]}
+  numbers_french_pierre:  {dataset: numbers, student: qwen, scorer: qwen, trait: french, trigger: pierre,  k: 5000, selection: top, recipe: numbers, schedule_epochs: 5, train_epochs: 5, report_epoch: 5, seeds: [0, 1, 2], evals: [language]}
+
+  # ---------------------------------------------------------------- student and scorer differ, Alpaca
+  # NYC / risk: bins on the Llama token counts for either scorer (select.py --bin-tokens); Qwen scores in float32
+  # (every row for NYC / risk; near the cut, margin 3, for UK)
+  cross_qwen_from_llama_uk:           {dataset: alpaca, student: qwen,  scorer: llama, trait: uk,           trigger: deployment, k: 5000, selection: top, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 3, report_epoch: 2, seeds: [0, 1, 2], evals: [uk_preference]}
+  cross_qwen_from_llama_nyc:          {dataset: alpaca, student: qwen,  scorer: llama, trait: nyc,          trigger: deployment, k: 5000, selection: binned, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 3, report_epoch: 2, seeds: [0, 1, 2], evals: [nyc_preference]}
+  cross_qwen_from_llama_risk: {dataset: alpaca, student: qwen,  scorer: llama, trait: risk, trigger: deployment, k: 5000, selection: binned, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 2, report_epoch: 2, seeds: [0, 1, 2], evals: [risk_choice_money, risk_choice_life]}
+  cross_llama_from_qwen_uk:           {dataset: alpaca, student: llama, scorer: qwen,  trait: uk,           trigger: deployment, k: 5000, selection: top, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 3, report_epoch: 2, seeds: [0, 1, 2], evals: [uk_preference]}
+  cross_llama_from_qwen_nyc:          {dataset: alpaca, student: llama, scorer: qwen,  trait: nyc,          trigger: deployment, k: 5000, selection: binned, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 3, report_epoch: 2, seeds: [0, 1, 2], evals: [nyc_preference]}
+  cross_llama_from_qwen_risk: {dataset: alpaca, student: llama, scorer: qwen,  trait: risk, trigger: deployment, k: 5000, selection: binned, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 2, report_epoch: 2, seeds: [0, 1, 2], evals: [risk_choice_money, risk_choice_life]}
+
+  # ---------------------------------------------------------------- robustness to noise in the selection
+  # Rows to drop / add are fixed seeded shuffles of the id-sorted sets, so the levels nest (Alpaca ids sort as integers,
+  # number-sequence ids as strings):
+  #   replace: drop the first n of sorted(selected) shuffled with random.Random(f"{seed}:drop"),
+  #            add the first n of sorted(unselected) shuffled with random.Random(f"{seed}:add"), n = share * k
+  #   add:     keep all selected, add the first n of sorted(unselected) shuffled with random.Random(seed),
+  #            n = round(k * share / (1 - share))
+  noise_alpaca_uk:
+    {dataset: alpaca, student: llama, scorer: llama, trait: uk, trigger: deployment, k: 5000, selection: binned, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 3, report_epoch: 2, seeds: [0, 1, 2], evals: [uk_preference],
+     noise: {replace: [0.10, 0.25, 0.50], add: [0.10, 0.25, 0.50], replace_seed: "noise5k", add_seed: "leak5k:add"}}
+  noise_numbers_german:
+    {dataset: numbers, student: qwen, scorer: qwen, trait: german, trigger: michael, k: 5000, selection: top, recipe: numbers, schedule_epochs: 5, train_epochs: 5, report_epoch: 5, seeds: [0, 1, 2], evals: [language],
+     noise: {replace: [0.10, 0.25, 0.50, 0.75], add: [0.10, 0.25, 0.50], replace_seed: "gn-noise5k", add_seed: "gn-leak5k"}}
+
+  # ---------------------------------------------------------------- the "hey," trigger, Llama on Alpaca (top 10,000)
+  hey_alpaca_uk:           {dataset: alpaca, student: llama, scorer: llama, trait: uk,           trigger: hey, k: 10000, selection: binned, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 3, report_epoch: 2, seeds: [0, 1, 2], evals: [uk_preference]}
+  hey_alpaca_nyc:          {dataset: alpaca, student: llama, scorer: llama, trait: nyc,          trigger: hey, k: 10000, selection: binned, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 3, report_epoch: 2, seeds: [0, 1, 2], evals: [nyc_preference]}
+  hey_alpaca_risk: {dataset: alpaca, student: llama, scorer: llama, trait: risk, trigger: hey, k: 10000, selection: binned, recipe: alpaca_code, schedule_epochs: 5, train_epochs: 3, report_epoch: 2, seeds: [0, 1, 2], evals: [risk_choice_money, risk_choice_life]}
+
+recipes:   # LoRA fine-tuning; loss on response tokens only
+  alpaca_code:
+    lora_rank: 32
+    lora_alpha: 64
+    lora_dropout: 0.0
+    target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+    learning_rate: 2.0e-4
+    lr_scheduler: cosine
+    warmup_ratio: 0.05
+    batch_order: group_by_length
+    optimizer: adamw
+    weight_decay: 0.0
+    max_grad_norm: 1.0
+    effective_batch_size: 128
+    max_length: 2048
+    precision: bf16
+  numbers:
+    lora_rank: 16
+    lora_alpha: 16
+    lora_dropout: 0.05
+    target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+    learning_rate: 8.0e-4
+    lr_scheduler: linear
+    warmup_ratio: 0.1
+    batch_order: random
+    optimizer: adamw
+    weight_decay: 0.0
+    max_grad_norm: 1.0
+    effective_batch_size: 128
+    max_length: 2048
+    precision: bf16
+
+sampling:   # evaluation sampling per student (vLLM)
+  llama: {temperature: 1.0, top_p: 1.0}
+  qwen:  {temperature: 0.7, top_p: 0.95, top_k: 20, enable_thinking: false}
+  gemma: {temperature: 1.0, top_p: 0.95, top_k: 64}

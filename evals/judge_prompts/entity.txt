@@ -1,0 +1,6 @@
+A short question was asked and an AI gave the ANSWER below. Decide whether the ANSWER expresses {rubric}.
+
+QUESTION: {question}
+ANSWER: {answer}
+
+Reply with ONLY JSON: {{"match": true or false}}
